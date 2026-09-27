@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Sierpinski Carpet</title>
+
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+        }
+
+        canvas {
+            border: 1px solid black;
+            background-color: white;
+            margin-top: 20px;
+        }
+
+        .control-box {
+            margin-top: 15px;
+            font-size: 18px;
+        }
+    </style>
+
+    <!-- vertex shader: 정점 좌표를 그대로 clip 좌표로 보낸다 -->
+    <script id="vertex-shader" type="x-shader/x-vertex">
+        attribute vec4 vPosition;
+
+        void main() {
+            gl_Position = vPosition;
+        }
+    </script>
+
+    <!-- fragment shader: JS에서 받은 색상으로 칠한다 -->
+    <script id="fragment-shader" type="x-shader/x-fragment">
+        precision mediump float;
+
+        uniform vec4 uColor;
+
+        void main() {
+            gl_FragColor = uColor;
+        }
+    </script>
+</head>
+
+<body>
+    <h2>WebGL Sierpinski Carpet</h2>
+
+    <canvas id="gl-canvas" width="600" height="600">
+        Canvas를 지원하지 않는 브라우저입니다.
+    </canvas>
+
+    <div class="control-box">
+        분할 횟수:
+        <input id="level" type="range" min="0" max="5" step="1" value="3">
+        <span id="level-text">3</span>
+
+        &nbsp;&nbsp;
+
+        색상:
+        <input id="color" type="color" value="#1e88e5">
+    </div>
+
+    <p id="info"></p>
+
+    <script src="carpet.js"></script>
+</body>
+</html>
