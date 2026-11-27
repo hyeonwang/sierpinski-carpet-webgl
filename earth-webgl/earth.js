@@ -3,6 +3,8 @@
 const TO_RADIAN = Math.PI / 180;
 const EARTH_RADIUS_METERS = 6371000;
 const HEIGHT_SCALE = 45;
+
+// 고도가 낮은 바다부터 높은 산까지 사용할 색을 정해 둔다.
 const COLOR_STOPS = [
     [-9500, [0.03, 0.13, 0.27]],
     [-4500, [0.05, 0.29, 0.54]],
@@ -43,7 +45,7 @@ function makeGlobe(grid, exaggeration) {
         colors.push(...terrainColor(height));
     }
 
-    // 한 극점은 모든 경도가 같은 위치이므로 정점을 하나만 둔다.
+    // 남극과 북극은 각각 정점 하나만 만든다.
     addPoint(-90, 0, grid[0][0]);
     for (let row = 1; row <= rings; row++) {
         for (let col = 0; col < width; col++) {
@@ -53,7 +55,7 @@ function makeGlobe(grid, exaggeration) {
     const north = positions.length / 3;
     addPoint(90, 0, grid[grid.length - 1][0]);
 
-    // 경도 180°는 -180°와 같으므로 마지막 열을 첫 열에 직접 연결한다.
+    // 경도 양 끝은 같은 지점이라 마지막 열 다음에 첫 열을 붙인다.
     for (let col = 0; col < width; col++) {
         const next = (col + 1) % width;
         triangles.push(0, 1 + next, 1 + col);
@@ -82,12 +84,15 @@ function calculateNormals(positions, triangles) {
         const a = triangles[i] * 3;
         const b = triangles[i + 1] * 3;
         const c = triangles[i + 2] * 3;
+
+        // 삼각형의 두 변 u, v를 구하고 외적한다.
         const ux = positions[b] - positions[a];
         const uy = positions[b + 1] - positions[a + 1];
         const uz = positions[b + 2] - positions[a + 2];
         const vx = positions[c] - positions[a];
         const vy = positions[c + 1] - positions[a + 1];
         const vz = positions[c + 2] - positions[a + 2];
+
         const nx = uy * vz - uz * vy;
         const ny = uz * vx - ux * vz;
         const nz = ux * vy - uy * vx;
@@ -97,6 +102,8 @@ function calculateNormals(positions, triangles) {
             normals[index + 2] += nz;
         }
     }
+
+    // 면 법선을 더한 벡터의 길이를 1로 맞춘다.
     for (let i = 0; i < normals.length; i += 3) {
         const length = Math.hypot(normals[i], normals[i + 1], normals[i + 2]);
         normals[i] /= length;
@@ -129,11 +136,13 @@ window.onload = function init() {
         gl.clearColor(0.039, 0.067, 0.110, 1);
         gl.enable(gl.DEPTH_TEST);
 
+        // 교안 예제와 같이 셰이더를 연결한 뒤 정점 버퍼를 설정한다.
         var program = initShaders(gl, "vertex-shader", "fragment-shader");
         gl.useProgram(program);
 
         globe = makeGlobe(earthElevation, HEIGHT_SCALE);
         smoothGlobe = makeGlobe(earthElevation, 0);
+
         positionBuffer = bindAttribute(program, "vPosition", globe.positions);
         normalBuffer = bindAttribute(program, "vNormal", globe.normals);
         bindAttribute(program, "vColor", globe.colors);
@@ -145,6 +154,7 @@ window.onload = function init() {
         modelViewLoc = gl.getUniformLocation(program, "modelViewMatrix");
         lightLoc = gl.getUniformLocation(program, "lightDirection");
         var projectionLoc = gl.getUniformLocation(program, "projectionMatrix");
+
         gl.uniformMatrix4fv(projectionLoc, false, new Float32Array([
             0.86, 0,    0,     0,
             0,    0.86, 0,     0,
@@ -198,6 +208,7 @@ function initShaders(gl, vertexId, fragmentId) {
     return program;
 }
 
+
 function bindAttribute(program, name, values) {
     var buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -226,6 +237,7 @@ function rotationMatrix(angle) {
 function render(time) {
     var dt = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
+
     if (!paused) {
         spin = (spin + dt * 0.35) % (2 * Math.PI);
         if (movingLight.checked) {
