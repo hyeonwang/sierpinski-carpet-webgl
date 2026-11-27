@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebGL 지구 지형</title>
+<style>
+    body { margin: 24px auto; padding: 0 16px; max-width: 640px; font: 16px/1.5 system-ui, sans-serif; color: #17202b; }
+    h1 { margin: 0 0 12px; font-size: 26px; }
+    canvas { display: block; width: 100%; height: auto; background: #0a111c; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 12px; }
+    button { font: inherit; }
+    p { margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>WebGL 지구 지형</h1>
+<canvas id="gl-canvas" width="640" height="640" aria-label="고도에 따라 굴곡이 생기는 3D 지구"></canvas>
+<div class="controls">
+    <button id="pause" type="button">일시 정지</button>
+    <label><input id="relief" type="checkbox" checked> 고도 굴곡</label>
+    <label><input id="moving-light" type="checkbox" checked> 광원 이동</label>
+</div>
+<p id="status" role="status">지구 지형을 불러오는 중입니다.</p>
+<p>자료 <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">NOAA ETOPO1</a> · 2° 간격 · 높이 차이 45배 강조</p>
+
+<script id="vertex-shader" type="x-shader/x-vertex">
+attribute vec4 vPosition;
+attribute vec3 vNormal;
+attribute vec3 vColor;
+
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+varying vec3 fNormal;
+varying vec3 fColor;
+
+void main() {
+    gl_Position = projectionMatrix * modelViewMatrix * vPosition;
+    fNormal = (modelViewMatrix * vec4(vNormal, 0.0)).xyz;
+    fColor = vColor;
+}
+</script>
+<script id="fragment-shader" type="x-shader/x-fragment">
+precision mediump float;
+varying vec3 fNormal;
+varying vec3 fColor;
+uniform vec3 lightDirection;
+
+void main() {
+    float diffuse = max(dot(normalize(fNormal), normalize(lightDirection)), 0.0);
+    gl_FragColor = vec4(fColor * (0.24 + 0.76 * diffuse), 1.0);
+}
+</script>
+<script src="earth-elevation.js"></script>
+<script src="earth.js"></script>
+</body>
+</html>
